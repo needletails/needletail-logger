@@ -64,6 +64,19 @@ struct NeedleTailLoggerFileTests {
     }
 
     @Test
+    func aLongMessageStaysOnOneLine() throws {
+        let logFile = temporaryLogFile()
+        defer { try? FileManager.default.removeItem(at: logFile.deletingLastPathComponent()) }
+
+        let message = "[Ack] received transport=IRC ack=offlineReplayComplete sender=alice_00000001 recipient=alice_00000001"
+        NeedleTailLogger("[LongLine]", logFileURL: logFile).log(level: .info, message: "\(message)")
+
+        let written = try lines(of: logFile)
+        #expect(written.count == 2)
+        #expect(written.last?.hasSuffix("] \(message)") == true)
+    }
+
+    @Test
     func aLoggerNotAskedForAFileHasNone() {
         #expect(NeedleTailLogger("[NoFile]").activeLogFileURL == nil)
     }

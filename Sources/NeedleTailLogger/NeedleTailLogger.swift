@@ -103,7 +103,7 @@ public struct NeedleTailLogger: Sendable {
         subsystem: String = "NeedleTailLogger", //Only Android Opt
         level: Level = .debug,
         maxLines: Int = 1000,
-        maxLineLength: Int = 80,
+        maxLineLength: Int = .max,
         writeToFile: Bool = false,
         logFileURL: URL? = nil
     ) {
@@ -135,7 +135,7 @@ public struct NeedleTailLogger: Sendable {
         _ logger: Logger = Logger(label: "[NeedleTailLogging]"),
         level: Logger.Level = .debug,
         maxLines: Int = 1000,
-        maxLineLength: Int = 80,
+        maxLineLength: Int = .max,
         writeToFile: Bool = false,
         logFileURL: URL? = nil
     ) {
@@ -315,6 +315,7 @@ public struct NeedleTailLogger: Sendable {
     }
     
     private func paginateMessage(_ message: String) -> String {
+        guard message.utf8.count > maxLineLength else { return message }
         var paginatedMessage = ""
         var currentLine = ""
         
