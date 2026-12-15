@@ -308,7 +308,7 @@ public struct NeedleTailLogger: Sendable {
     
     private func formatLogMessage(level: Level, message: Message) -> String {
         // Create the base log message
-        let formattedMessage = "\(message)"
+        let formattedMessage = message.description.onOneLine
         
         // Handle pagination by breaking long messages into multiple lines
         return paginateMessage(formattedMessage)
@@ -381,6 +381,18 @@ public struct NeedleTailLogger: Sendable {
         __android_log_write(Int32(priority.rawValue), logTag, message)
     }
 #endif
+}
+
+extension String {
+    /// The text with a space for each line break and the blanks around it, so that a log has one
+    /// line for each message.
+    var onOneLine: String {
+        guard utf8.contains(where: { $0 == 0x0A || $0 == 0x0D }) else { return self }
+        return split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
 }
 
 public enum Level: String, Sendable, Equatable {
@@ -456,7 +468,7 @@ extension Logger.MetadataValue {
     init(_ v: MetadataValue) {
         switch v {
         case .string(let s):
-            self = .string(s)
+            self = .string(s.onOneLine)
         case .stringConvertible(let sc):
             self = .stringConvertible(sc)
         case .dictionary(let dict):

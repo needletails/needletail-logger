@@ -76,6 +76,26 @@ struct NeedleTailLoggerFileTests {
         #expect(written.last?.hasSuffix("] \(message)") == true)
     }
 
+    /// Messages span lines in the code that logs them, and what others send (errors, server text)
+    /// can hold line breaks too. The log has one line for each message all the same.
+    @Test(arguments: [
+        ("Message Type: nudgeLocal\n Message Flag: ack(124 bytes)\n Recipients: none",
+         "Message Type: nudgeLocal Message Flag: ack(124 bytes) Recipients: none"),
+        ("\n  Offer sent\r\n\r\n  to the room \n", "Offer sent to the room"),
+        ("kept  as   it is", "kept  as   it is"),
+    ])
+    func aMessageWithLineBreaksIsOneLine(message: String, line: String) throws {
+        let logFile = temporaryLogFile()
+        defer { try? FileManager.default.removeItem(at: logFile.deletingLastPathComponent()) }
+
+        NeedleTailLogger("[LineBreaks]", logFileURL: logFile).log(level: .info, message: "\(message)")
+
+        let written = try lines(of: logFile)
+        #expect(written.count == 2)
+        #expect(written.last?.hasSuffix("] \(line)") == true)
+        #expect(try !String(contentsOf: logFile, encoding: .utf8).contains("\r"))
+    }
+
     @Test
     func aLoggerNotAskedForAFileHasNone() {
         #expect(NeedleTailLogger("[NoFile]").activeLogFileURL == nil)
@@ -346,6 +366,13 @@ actor LoggerTests {
         let captured = store.all().joined(separator: "\n").uppercased()
         #expect(!captured.contains("SHOULD-NOT-LOG"))
         #expect(captured.contains("SHOULD-LOG"))
+    }
+
+    @Test
+    func metadataWithLineBreaksIsOneLine() {
+        let metadata = Logger.Metadata(["error": "first\n  second", "list": .array(["a\nb"])])
+        #expect(metadata["error"] == "first second")
+        #expect(metadata["list"] == ["a b"])
     }
 
     @Test
